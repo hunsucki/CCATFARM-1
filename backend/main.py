@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import subprocess
+import threading
 import time
 import logging
 import yaml
@@ -299,6 +300,8 @@ async def _capture_loop():
 
 # ── 파이프라인 캡처 훅 ──
 RESULT_JSON_PREFIX = "RESULT_JSON:"
+# 여러 캡처 훅이 동시에 도착해도 TensorRT 엔진은 한 번에 하나만 로드한다.
+INFERENCE_LOCK = threading.Lock()
 
 
 def parse_result_json(stdout: str) -> dict | None:
@@ -428,6 +431,12 @@ def broadcast_detection(record):
 
 
 def run_inference_job(req: CaptureHook, job_id: str):
+    """메모리가 제한된 Jetson에서 추론 작업을 순서대로 실행한다."""
+    with INFERENCE_LOCK:
+        _run_inference_job(req, job_id)
+
+
+def _run_inference_job(req: CaptureHook, job_id: str):
     """추론 subprocess 실행 → 이상 결과 DB 저장 (백그라운드 작업).
 
     Preconditions: INFERENCE_PYTHON, INFERENCE_SCRIPT가 설정되어 있고 req.path가 접근 가능.

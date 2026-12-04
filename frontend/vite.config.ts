@@ -5,6 +5,11 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   server: {
     host: true, // 0.0.0.0 바인딩 — 다른 기기에서도 접속 가능
+    hmr: {
+      // 다른 PC에서 접속해도 HMR 소켓이 접속한 호스트로 붙도록 포트 고정
+      // (미설정 시 ws://localhost:undefined 로 깨지는 노이즈 발생)
+      clientPort: 5173,
+    },
     proxy: {
       // /api, /ws 요청을 백엔드(8000)로 프록시 → 브라우저는 항상 dev 서버 호스트로만 요청
       '/api': {

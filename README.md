@@ -20,6 +20,9 @@ GEMINI_API_KEY=your_gemini_api_key_here
 ```bash
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
+```bash
+python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
 
 ### 2. 프론트엔드
 

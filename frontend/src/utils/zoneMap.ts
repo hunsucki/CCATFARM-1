@@ -87,3 +87,24 @@ export function getZoneName(x: number, y: number, zones?: ZoneBounds[]): string 
   const zone = getZoneFromPose(x, y, zones)
   return zone ? zone.name : 'Unknown'
 }
+
+/**
+ * RosMap이 실제로 사용 중인 Zone(사용자 저장 또는 맵 자동 생성)을 반환한다.
+ * Home 등 맵 메타가 없는 화면이 RosMap과 동일한 Zone 판정을 쓰기 위함.
+ * 우선순위: ccatfarm_active_zones > ccatfarm_zones(사용자 저장) > ZONES
+ */
+export function loadActiveZones(): ZoneBounds[] {
+  try {
+    const active = localStorage.getItem('ccatfarm_active_zones')
+    if (active) {
+      const parsed = JSON.parse(active)
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed
+    }
+    const saved = localStorage.getItem('ccatfarm_zones')
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed
+    }
+  } catch {}
+  return ZONES
+}

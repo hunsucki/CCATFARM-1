@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react'
 import CropDetail from './CropDetail'
@@ -81,20 +81,25 @@ export default function Crops() {
     }
   }, [incomingZone])
 
-  const fetchCrops = async () => {
+  const fetchCrops = useCallback(async (silent = false) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       const res = await fetch(`${API_BASE}/api/crops`)
+      if (!res.ok) throw new Error(`작물 데이터 조회 실패: HTTP ${res.status}`)
       const data = await res.json()
       setCrops(data.crops || [])
     } catch (e) {
       console.error('작물 데이터 조회 실패:', e)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
-  }
+  }, [])
 
-  useEffect(() => { fetchCrops() }, [])
+  useEffect(() => {
+    void fetchCrops()
+    const timer = window.setInterval(() => { void fetchCrops(true) }, 10000)
+    return () => window.clearInterval(timer)
+  }, [fetchCrops])
 
   // detailId가 넘어오면 데이터 로드 후 해당 detection의 상세를 바로 연다
   useEffect(() => {
@@ -133,7 +138,7 @@ export default function Crops() {
         subtitle="순찰 로봇 AI 작물 진단"
         showBell={false}
         right={
-          <button className="header-bell" onClick={fetchCrops} aria-label="새로고침" title="새로고침">
+          <button className="header-bell" onClick={() => { void fetchCrops() }} aria-label="새로고침" title="새로고침">
             <RefreshCw size={17} className={loading ? 'spin' : ''} />
           </button>
         }

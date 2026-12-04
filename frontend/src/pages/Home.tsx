@@ -10,7 +10,7 @@ import { useDiagnostics } from '../hooks/useDiagnostics'
 import { useRobotCommand } from '../hooks/useRobotCommand'
 import { useDriveManagerStatus } from '../hooks/useDriveManagerStatus'
 import { TOPICS } from '../config/rosTopics'
-import { getZoneName, ZONES } from '../utils/zoneMap'
+import { getZoneName, ZONES, loadActiveZones } from '../utils/zoneMap'
 import AppHeader from '../components/ui/AppHeader'
 import DashboardCard from '../components/ui/DashboardCard'
 import StatusBadge, { connectionTone } from '../components/ui/StatusBadge'
@@ -89,10 +89,14 @@ export default function Home() {
       throttle_rate: 100,
       queue_length: 1,
     } as any)
+    // RosMap과 동일한 Zone(저장/자동생성)으로 판정하여 Home에서도 일치시킴
+    let zones = loadActiveZones()
     poseTopic.subscribe((message: any) => {
       const pos = message.pose?.pose?.position
       if (pos) {
-        const zone = getZoneName(pos.x, pos.y)
+        // 아직 Zone이 비어 있으면(=Map을 아직 안 열어 저장 전) 다시 읽어 최신 반영
+        if (zones.length === 0) zones = loadActiveZones()
+        const zone = getZoneName(pos.x, pos.y, zones)
         setRobot({ x: pos.x, y: pos.y, zone, isRunning: true })
       }
     })

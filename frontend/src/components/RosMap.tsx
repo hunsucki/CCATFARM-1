@@ -527,23 +527,26 @@ export default function RosMap({
   }, [redrawMap])
 
   // 맵 메타 수신 시 Zone 결정: 저장된 사용자 Zone > 코드 ZONES > 자동 생성
+  // 결정된 Zone은 ccatfarm_active_zones에 저장 → Home 등 다른 화면이 동일 판정 사용
   useEffect(() => {
     if (!mapMeta) return
     const saved = loadSavedZones()
+    let zones: ZoneBounds[]
     if (saved.length > 0) {
-      setActiveZones(saved)
+      zones = saved
     } else if (ZONES.length > 0) {
-      setActiveZones(ZONES)
+      zones = ZONES
     } else {
-      const generated = generateZonesFromMap(
+      zones = generateZonesFromMap(
         mapMeta.origin.x,
         mapMeta.origin.y,
         mapMeta.width,
         mapMeta.height,
         mapMeta.resolution
       )
-      setActiveZones(generated)
     }
+    setActiveZones(zones)
+    try { localStorage.setItem('ccatfarm_active_zones', JSON.stringify(zones)) } catch {}
   }, [mapMeta])
 
   // 처음 연결 시 로봇 위치를 Home Zone으로 캡처
